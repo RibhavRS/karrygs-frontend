@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "haircut-recommender": {
+    "karrygs-frontend": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -63,10 +63,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "haircut-recommender:build:production"
+              "buildTarget": "karrygs-frontend:build:production"
             },
             "development": {
-              "buildTarget": "haircut-recommender:build:development"
+              "buildTarget": "karrygs-frontend:build:development"
             }
           },
           "defaultConfiguration": "development"

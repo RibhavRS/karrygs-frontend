@@ -1,0 +1,260 @@
+<div class="recommendation-result">
+  <!-- Loading State -->
+  <div class="loading-overlay" *ngIf="loading">
+    <div class="loading-spinner"></div>
+    <p>Analyzing your style preferences...</p>
+  </div>
+
+  <!-- Error State -->
+  <div class="error-message" *ngIf="error">
+    <div class="error-icon">⚠️</div>
+    <h3>Analysis Error</h3>
+    <p>{{ error }}</p>
+    <button class="btn btn-primary" (click)="retry()">Try Again</button>
+  </div>
+
+  <!-- Results Content -->
+  <div class="results-content" *ngIf="analysis && !loading && !error">
+    <!-- Analysis Summary -->
+    <div class="analysis-summary">
+      <h2>Your Style Analysis</h2>
+      <div class="summary-grid">
+        <div class="summary-item">
+          <div class="summary-icon">👤</div>
+          <div class="summary-content">
+            <h4>Face Shape</h4>
+            <p class="summary-value">{{ analysis.faceShape | titlecase }}</p>
+            <p class="summary-description">{{ getFaceShapeDescription(analysis.faceShape) }}</p>
+          </div>
+        </div>
+
+        <div class="summary-item">
+          <div class="summary-icon">🎨</div>
+          <div class="summary-content">
+            <h4>Skin Tone</h4>
+            <p class="summary-value">{{ analysis.skinTone | titlecase }}</p>
+            <p class="summary-description">{{ getSkinToneDescription(analysis.skinTone) }}</p>
+          </div>
+        </div>
+
+        <div class="summary-item">
+          <div class="summary-icon">💇</div>
+          <div class="summary-content">
+            <h4>Hair Type</h4>
+            <p class="summary-value">{{ analysis.hairType | titlecase }}</p>
+            <p class="summary-description">Your natural hair texture and pattern</p>
+          </div>
+        </div>
+
+        <div class="summary-item">
+          <div class="summary-icon">👁️</div>
+          <div class="summary-content">
+            <h4>Eye Color</h4>
+            <p class="summary-value">{{ analysis.eyeColor | titlecase }}</p>
+            <p class="summary-description">Your natural eye color</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="confidence-meter">
+        <div class="confidence-label">
+          <span>Analysis Confidence</span>
+          <span class="confidence-percentage">{{ getConfidencePercentage(analysis.confidence) }}</span>
+        </div>
+        <div class="confidence-bar">
+          <div class="confidence-fill" [style.width.%]="analysis.confidence * 100"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs-container">
+      <div class="tabs">
+        <button 
+          class="tab-button" 
+          [class.active]="activeTab() === 'haircuts'"
+          (click)="setActiveTab('haircuts')">
+          <span class="tab-icon">💇</span>
+          <span class="tab-label">Haircuts</span>
+          <span class="tab-count">{{ getFilteredHaircuts().length }}</span>
+        </button>
+
+        <button 
+          class="tab-button" 
+          [class.active]="activeTab() === 'glasses'"
+          (click)="setActiveTab('glasses')">
+          <span class="tab-icon">👓</span>
+          <span class="tab-label">Glasses</span>
+          <span class="tab-count">{{ getFilteredGlasses().length }}</span>
+        </button>
+
+        <button 
+          class="tab-button" 
+          [class.active]="activeTab() === 'clothing'"
+          (click)="setActiveTab('clothing')">
+          <span class="tab-icon">👕</span>
+          <span class="tab-label">Clothing Colors</span>
+          <span class="tab-count">{{ getFilteredClothingColors().length }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters">
+      <div class="filter-group">
+        <label>Category:</label>
+        <select 
+          class="filter-select" 
+          [value]="selectedCategory()"
+          (change)="onCategoryChange($event)">
+          <option value="all">All Categories</option>
+          <option value="classic" *ngIf="activeTab() === 'haircuts'">Classic</option>
+          <option value="modern" *ngIf="activeTab() === 'haircuts'">Modern</option>
+          <option value="elegant" *ngIf="activeTab() === 'haircuts'">Elegant</option>
+          <option value="round" *ngIf="activeTab() === 'glasses'">Round</option>
+          <option value="square" *ngIf="activeTab() === 'glasses'">Square</option>
+          <option value="rectangular" *ngIf="activeTab() === 'glasses'">Rectangular</option>
+          <option value="cat-eye" *ngIf="activeTab() === 'glasses'">Cat-Eye</option>
+          <option value="tops" *ngIf="activeTab() === 'clothing'">Tops</option>
+          <option value="bottoms" *ngIf="activeTab() === 'clothing'">Bottoms</option>
+          <option value="accessories" *ngIf="activeTab() === 'clothing'">Accessories</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label>Min Confidence:</label>
+        <select 
+          class="filter-select" 
+          [value]="selectedConfidence()"
+          (change)="onConfidenceChange($event)">
+          <option value="0">Any</option>
+          <option value="0.7">70%+</option>
+          <option value="0.8">80%+</option>
+          <option value="0.9">90%+</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Haircuts Tab -->
+    <div class="tab-content" *ngIf="activeTab() === 'haircuts'">
+      <div class="recommendations-grid">
+        <div 
+          class="recommendation-card haircut-card" 
+          *ngFor="let haircut of getFilteredHaircuts()">
+          <div class="card-image">
+            <img 
+              [src]="haircut.imageUrl || 'assets/placeholder-haircut.jpg'" 
+              [alt]="haircut.name"
+              (error)="onImageError($event, 'assets/placeholder-haircut.jpg')">
+          </div>
+          <div class="card-content">
+            <h3 class="card-title">{{ haircut.name }}</h3>
+            <p class="card-description">{{ haircut.description }}</p>
+            <div class="card-meta">
+              <span class="confidence-badge">
+                {{ getConfidencePercentage(haircut.confidence) }}
+              </span>
+              <span class="category-badge">{{ haircut.category }}</span>
+            </div>
+            <div class="card-tags">
+              <span class="tag">{{ haircut.faceShape }}</span>
+              <span class="tag">{{ haircut.hairType }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Glasses Tab -->
+    <div class="tab-content" *ngIf="activeTab() === 'glasses'">
+      <div class="recommendations-grid">
+        <div 
+          class="recommendation-card glasses-card" 
+          *ngFor="let glasses of getFilteredGlasses()">
+          <div class="card-image">
+            <img 
+              [src]="glasses.imageUrl || 'assets/placeholder-glasses.jpg'" 
+              [alt]="glasses.name"
+              (error)="onImageError($event, 'assets/placeholder-glasses.jpg')">
+          </div>
+          <div class="card-content">
+            <h3 class="card-title">{{ glasses.name }}</h3>
+            <p class="card-description">{{ glasses.description }}</p>
+            <div class="card-meta">
+              <span class="confidence-badge">
+                {{ getConfidencePercentage(glasses.confidence) }}
+              </span>
+              <span class="category-badge">{{ glasses.type }}</span>
+            </div>
+            <div class="glasses-details">
+              <span class="detail-item">
+                <strong>Color:</strong> {{ glasses.color }}
+              </span>
+              <span class="detail-item">
+                <strong>Material:</strong> {{ glasses.material }}
+              </span>
+              <span class="detail-item" *ngIf="glasses.brand">
+                <strong>Brand:</strong> {{ glasses.brand }}
+              </span>
+              <span class="detail-item" *ngIf="glasses.price">
+                <strong>Price:</strong> {{ formatPrice(glasses.price) }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clothing Colors Tab -->
+    <div class="tab-content" *ngIf="activeTab() === 'clothing'">
+      <div class="recommendations-grid">
+        <div 
+          class="recommendation-card color-card" 
+          *ngFor="let colorRec of getFilteredClothingColors()">
+          <div class="card-header">
+            <h3 class="card-title">{{ colorRec.category | titlecase }}</h3>
+            <span class="confidence-badge">
+              {{ getConfidencePercentage(colorRec.confidence) }}
+            </span>
+          </div>
+          <div class="card-content">
+            <p class="card-description">{{ colorRec.description }}</p>
+            <div class="color-swatches">
+              <div 
+                class="color-swatch" 
+                *ngFor="let color of colorRec.colors"
+                [style]="getColorSwatchStyle(color)"
+                [title]="color">
+                <span class="color-name">{{ color }}</span>
+              </div>
+            </div>
+            <div class="card-meta">
+              <span class="season-badge" *ngIf="colorRec.season">
+                {{ colorRec.season }}
+              </span>
+              <span class="occasion-badge" *ngIf="colorRec.occasion">
+                {{ colorRec.occasion }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-buttons">
+      <button class="btn btn-secondary" (click)="saveRecommendations()">
+        <span class="btn-icon">💾</span>
+        Save Recommendations
+      </button>
+      <button class="btn btn-primary" (click)="shareRecommendations()">
+        <span class="btn-icon">📤</span>
+        Share Results
+      </button>
+      <button class="btn btn-outline" (click)="printRecommendations()">
+        <span class="btn-icon">🖨️</span>
+        Print
+      </button>
+    </div>
+  </div>
+</div> 

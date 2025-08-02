@@ -1,0 +1,171 @@
+<div class="home-page">
+  <div class="container">
+    <header class="header">
+      <h1 class="title">Haircut Recommender</h1>
+      <p class="subtitle">Camera will start automatically - Position yourself and capture your photo</p>
+    </header>
+
+    <div class="webcam-section">
+      <div class="webcam-container">
+        <video 
+          #videoElement 
+          class="webcam-video" 
+          autoplay 
+          playsinline
+          muted>
+        </video>
+        
+        <canvas 
+          #canvasElement 
+          class="webcam-canvas" 
+          style="display: none;">
+        </canvas>
+
+        <!-- Analysis indicator -->
+        <div class="analysis-indicator" *ngIf="isAnalyzing()">
+          <div class="analysis-spinner"></div>
+          <span>Analyzing your photo...</span>
+        </div>
+
+        <!-- Error message -->
+        <div class="error-message" *ngIf="webcamError() || analysisError()">
+          <p>{{ webcamError() || analysisError() }}</p>
+        </div>
+      </div>
+
+      <!-- Single Capture Button -->
+      <div class="capture-controls">
+        <button 
+          class="btn btn-capture" 
+          (click)="captureAndAnalyze()"
+          [disabled]="!isWebcamActive() || isAnalyzing()">
+          <i class="icon">📸</i>
+          Capture & Analyze
+        </button>
+      </div>
+    </div>
+
+    <!-- Captured Image Display -->
+    <div class="captured-image-section" *ngIf="capturedImageUrl()">
+      <h3>Captured Photo</h3>
+      <div class="captured-image-container">
+        <img 
+          [src]="capturedImageUrl()" 
+          alt="Captured photo" 
+          class="captured-image">
+      </div>
+    </div>
+
+    <!-- API Results Display -->
+    <div class="api-results-section" *ngIf="apiResponse()">
+      <h3>Analysis Results</h3>
+      <div class="results-container">
+        <div class="result-item" *ngIf="apiResponse()?.faceShape">
+          <strong>Face Shape:</strong> 
+          <span class="result-value">{{ apiResponse()?.faceShape }}</span>
+        </div>
+        
+        <div class="result-item" *ngIf="apiResponse()?.skinTone">
+          <strong>Skin Tone:</strong> 
+          <span class="result-value">{{ apiResponse()?.skinTone }}</span>
+        </div>
+        
+        <div class="result-item" *ngIf="apiResponse()?.recommendations?.haircuts">
+          <strong>Recommended Haircuts:</strong>
+          <div class="recommendations-list">
+            <div class="recommendation" *ngFor="let haircut of apiResponse()?.recommendations?.haircuts">
+              <span class="haircut-name">{{ haircut.name }}</span>
+              <span class="haircut-description">{{ haircut.description }}</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="result-item" *ngIf="apiResponse()?.recommendations?.glasses">
+          <strong>Recommended Glasses:</strong>
+          <div class="recommendations-list">
+            <div class="recommendation" *ngFor="let glasses of apiResponse()?.recommendations?.glasses">
+              <span class="glasses-name">{{ glasses.name }}</span>
+              <span class="glasses-description">{{ glasses.description }}</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="result-item" *ngIf="apiResponse()?.recommendations?.clothingColors">
+          <strong>Recommended Clothing Colors:</strong>
+          <div class="recommendations-list">
+            <div class="recommendation" *ngFor="let color of apiResponse()?.recommendations?.clothingColors">
+              <span class="color-name">{{ color.category }}</span>
+              <span class="color-description">{{ color.description }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="action-buttons">
+        <button 
+          class="btn btn-try-again" 
+          (click)="tryAgain()"
+          [disabled]="isAnalyzing()">
+          <i class="icon">🔄</i>
+          Try Again
+        </button>
+        
+        <button 
+          class="btn btn-more-recommendations" 
+          (click)="getMoreRecommendations()"
+          [disabled]="isAnalyzing() || isLoadingMoreRecommendations()">
+          <i class="icon">🎨</i>
+          Get More Recommendations
+        </button>
+      </div>
+    </div>
+
+    <!-- Additional Recommendations Display -->
+    <div class="additional-recommendations-section" *ngIf="additionalRecommendations()">
+      <h3>Additional Recommendations</h3>
+      <div class="results-container">
+        <div class="result-item" *ngIf="additionalRecommendations()?.clothing">
+          <strong>Additional Clothing Styles:</strong>
+          <div class="recommendations-list">
+            <div class="recommendation" *ngFor="let item of additionalRecommendations()?.clothing">
+              <span class="item-name">{{ item.name }}</span>
+              <span class="item-description">{{ item.description }}</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="result-item" *ngIf="additionalRecommendations()?.colors">
+          <strong>Additional Color Palettes:</strong>
+          <div class="recommendations-list">
+            <div class="recommendation" *ngFor="let palette of additionalRecommendations()?.colors">
+              <span class="palette-name">{{ palette.name }}</span>
+              <span class="palette-description">{{ palette.description }}</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="result-item" *ngIf="additionalRecommendations()?.accessories">
+          <strong>Accessory Recommendations:</strong>
+          <div class="recommendations-list">
+            <div class="recommendation" *ngFor="let accessory of additionalRecommendations()?.accessories">
+              <span class="accessory-name">{{ accessory.name }}</span>
+              <span class="accessory-description">{{ accessory.description }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Instructions -->
+    <div class="instructions">
+      <h3>How to use:</h3>
+      <ol>
+        <li>Camera starts automatically when you grant permission</li>
+        <li>Position yourself in front of the camera</li>
+        <li>Click "Capture & Analyze" to take a photo and get recommendations</li>
+        <li>View your personalized style recommendations below</li>
+      </ol>
+    </div>
+  </div>
+</div> 
