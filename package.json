@@ -31,6 +31,7 @@
     "@angular/platform-server": "^20.1.0",
     "@angular/router": "^20.1.0",
     "@angular/ssr": "^20.1.0",
+    "@nguniversal/express-engine": "^16.2.0",
     "@types/three": "^0.178.1",
     "@types/webcamjs": "^1.0.0",
     "bootstrap": "^5.3.7",
