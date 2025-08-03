@@ -2,6 +2,9 @@
   command = "npm install --legacy-peer-deps && ng build --configuration production"
   publish = "dist/karrygs-frontend"
 
+[build.environment]
+  NODE_VERSION = "18"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
