@@ -1,6 +1,6 @@
 [build]
   command = "npm install --legacy-peer-deps && ng build --configuration production"
-  publish = "dist/karrygs-frontend"
+  publish = "dist/karrygs-frontend/browser"
 
 [build.environment]
   NODE_VERSION = "18"
