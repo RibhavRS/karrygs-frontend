@@ -1,5 +1,5 @@
 [build]
-  command = "ng build --configuration production"
+  command = "npm install --legacy-peer-deps && ng build --configuration production"
   publish = "dist/karrygs-frontend"
 
 [[redirects]]
