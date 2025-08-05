@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, signal, AfterViewInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RecommendationService, RecommendationRequest, HaircutRecommendation, ComprehensiveAnalysisResponse, FaceAnalysisResponse } from '../services/recommendation.service';
 import { RecommendationResultComponent, StyleAnalysis } from '../recommendation-result/recommendation-result.component';
@@ -10,9 +10,9 @@ import { RecommendationResultComponent, StyleAnalysis } from '../recommendation-
   templateUrl: './home-page.component.html',
   styleUrl: './home-page.component.scss'
 })
-export class HomePageComponent implements OnInit, OnDestroy {
-  @ViewChild('videoElement', { static: true }) videoElement!: ElementRef<HTMLVideoElement>;
-  @ViewChild('canvasElement', { static: true }) canvasElement!: ElementRef<HTMLCanvasElement>;
+export class HomePageComponent implements OnInit, OnDestroy, AfterViewInit {
+  @ViewChild('videoElement', { static: false }) videoElement!: ElementRef<HTMLVideoElement>;
+  @ViewChild('canvasElement', { static: false }) canvasElement!: ElementRef<HTMLCanvasElement>;
 
   private stream: MediaStream | null = null;
   private mediaRecorder: MediaRecorder | null = null;
@@ -63,9 +63,21 @@ export class HomePageComponent implements OnInit, OnDestroy {
     this.recommendationService.recommendations$.subscribe(recommendations => {
       this.recommendations.set(recommendations);
     });
+  }
 
-    // Automatically start webcam when component loads
-    this.autoStartWebcam();
+  ngAfterViewInit(): void {
+    // Wait for ViewChild elements to be available
+    setTimeout(() => {
+      if (this.videoElement && this.canvasElement) {
+        this.autoStartWebcam();
+      } else {
+        console.warn('ViewChild elements not available yet, retrying...');
+        // Retry after a longer delay
+        setTimeout(() => {
+          this.autoStartWebcam();
+        }, 2000);
+      }
+    }, 500);
   }
 
   ngOnDestroy(): void {
@@ -76,6 +88,22 @@ export class HomePageComponent implements OnInit, OnDestroy {
     try {
       this.webcamError.set(null);
       
+      // Check if ViewChild elements are available
+      if (!this.videoElement || !this.videoElement.nativeElement) {
+        throw new Error('Video element not available');
+      }
+      
+      // Check if mediaDevices is supported
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Media devices not supported in this browser');
+      }
+
+      // Ensure any existing stream is stopped
+      if (this.stream) {
+        this.stream.getTracks().forEach(track => track.stop());
+        this.stream = null;
+      }
+
       const constraints = {
         video: {
           width: { ideal: 1280 },
@@ -85,12 +113,49 @@ export class HomePageComponent implements OnInit, OnDestroy {
         audio: false
       };
 
+      console.log('Requesting webcam access...');
       this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+      console.log('Webcam access granted');
+      
       this.videoElement.nativeElement.srcObject = this.stream;
       this.isWebcamActive.set(true);
+      
+      // Wait for video to be ready
+      await new Promise<void>((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          reject(new Error('Video loading timeout'));
+        }, 10000); // 10 second timeout
+        
+        this.videoElement.nativeElement.addEventListener('loadedmetadata', () => {
+          clearTimeout(timeout);
+          console.log('Video metadata loaded');
+          resolve();
+        }, { once: true });
+        
+        this.videoElement.nativeElement.addEventListener('error', (error) => {
+          clearTimeout(timeout);
+          reject(new Error('Video element error'));
+        }, { once: true });
+      });
+      
+      console.log('Webcam started successfully');
+      
     } catch (error) {
       console.error('Error accessing webcam:', error);
-      this.webcamError.set('Unable to access webcam. Please check permissions.');
+      
+      if (error instanceof DOMException) {
+        if (error.name === 'NotAllowedError') {
+          this.webcamError.set('Camera access denied. Please allow camera permissions and refresh the page.');
+        } else if (error.name === 'NotFoundError') {
+          this.webcamError.set('No camera found. Please connect a camera and try again.');
+        } else if (error.name === 'NotReadableError') {
+          this.webcamError.set('Camera is already in use by another application.');
+        } else {
+          this.webcamError.set(`Camera error: ${error.message}`);
+        }
+      } else {
+        this.webcamError.set('Unable to access webcam. Please check permissions and try again.');
+      }
     }
   }
 
@@ -100,6 +165,12 @@ export class HomePageComponent implements OnInit, OnDestroy {
    */
   private async autoStartWebcam(): Promise<void> {
     try {
+      // Check if ViewChild elements are available
+      if (!this.videoElement || !this.canvasElement) {
+        console.warn('ViewChild elements not available for auto-start');
+        return;
+      }
+
       // Check if mediaDevices is supported
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         console.warn('Media devices not supported');
@@ -116,10 +187,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
       console.log('Auto-starting webcam...');
       await this.startWebcam();
       
-      // Add event listener for when video is ready
-      this.videoElement.nativeElement.addEventListener('loadedmetadata', () => {
-        console.log('Webcam auto-started successfully');
-      });
+      console.log('Webcam auto-started successfully');
 
     } catch (error) {
       console.error('Error auto-starting webcam:', error);
@@ -129,18 +197,36 @@ export class HomePageComponent implements OnInit, OnDestroy {
   }
 
   stopWebcam(): void {
+    // Stop all tracks in the stream
     if (this.stream) {
-      this.stream.getTracks().forEach(track => track.stop());
+      this.stream.getTracks().forEach(track => {
+        track.stop();
+        console.log('Stopped track:', track.kind);
+      });
       this.stream = null;
     }
     
-    if (this.videoElement.nativeElement.srcObject) {
+    // Clear video element
+    if (this.videoElement?.nativeElement) {
       this.videoElement.nativeElement.srcObject = null;
+      this.videoElement.nativeElement.load(); // Force reload
     }
     
+    // Clear canvas element
+    if (this.canvasElement?.nativeElement) {
+      const context = this.canvasElement.nativeElement.getContext('2d');
+      if (context) {
+        context.clearRect(0, 0, this.canvasElement.nativeElement.width, this.canvasElement.nativeElement.height);
+      }
+    }
+    
+    // Reset state
     this.isWebcamActive.set(false);
     this.isRecording.set(false);
     this.recordedChunks = [];
+    this.webcamError.set(null);
+    
+    console.log('Webcam stopped and cleaned up');
   }
 
   startRecording(): void {
@@ -183,6 +269,12 @@ export class HomePageComponent implements OnInit, OnDestroy {
   captureAndAnalyze(): void {
     if (!this.isWebcamActive()) {
       this.webcamError.set('Webcam is not active');
+      return;
+    }
+
+    // Check if ViewChild elements are available
+    if (!this.canvasElement?.nativeElement || !this.videoElement?.nativeElement) {
+      this.webcamError.set('Camera elements not available');
       return;
     }
 
@@ -232,17 +324,60 @@ export class HomePageComponent implements OnInit, OnDestroy {
         skinTone: 'Warm',
         recommendations: {
           haircuts: [
-            { name: 'Classic Short Cut', description: 'Perfect for oval faces' },
-            { name: 'Textured Crop', description: 'Modern and versatile' },
-            { name: 'Side Part', description: 'Timeless and professional' }
+            { name: 'Classic Short Cut', description: 'Perfect for oval faces', confidence: 0.95 },
+            { name: 'Textured Crop', description: 'Modern and versatile', confidence: 0.87 },
+            { name: 'Side Part', description: 'Timeless and professional', confidence: 0.82 },
+            { name: 'Pompadour', description: 'Bold and stylish', confidence: 0.78 },
+            { name: 'Quiff', description: 'Classic with modern twist', confidence: 0.75 },
+            { name: 'Textured Top', description: 'Casual and trendy', confidence: 0.72 },
+            { name: 'Messy Quiff', description: 'Effortlessly cool', confidence: 0.70 },
+            { name: 'Side Swept', description: 'Elegant and refined', confidence: 0.68 }
           ],
           glasses: [
-            { name: 'Round Frames', description: 'Classic and versatile' },
-            { name: 'Rectangular Frames', description: 'Professional and refined' }
+            { name: 'Round Frames', type: 'round', description: 'Classic and versatile', confidence: 0.92 },
+            { name: 'Rectangular Frames', type: 'rectangular', description: 'Professional and refined', confidence: 0.88 },
+            { name: 'Cat-Eye Frames', type: 'cat-eye', description: 'Elegant and feminine', confidence: 0.85 },
+            { name: 'Aviator Frames', type: 'aviator', description: 'Timeless and cool', confidence: 0.80 },
+            { name: 'Wayfarer Frames', type: 'wayfarer', description: 'Iconic and stylish', confidence: 0.78 },
+            { name: 'Square Frames', type: 'rectangular', description: 'Bold and modern', confidence: 0.75 }
           ],
           clothingColors: [
-            { category: 'Tops', description: 'Cream, Camel, Warm White' },
-            { category: 'Bottoms', description: 'Khaki, Brown, Olive' }
+            { 
+              category: 'Tops', 
+              description: 'Cream, Camel, Warm White', 
+              colors: ['Cream', 'Camel', 'Warm White'],
+              confidence: 0.90 
+            },
+            { 
+              category: 'Bottoms', 
+              description: 'Khaki, Brown, Olive', 
+              colors: ['Khaki', 'Brown', 'Olive'],
+              confidence: 0.85 
+            },
+            { 
+              category: 'Outerwear', 
+              description: 'Navy, Charcoal, Slate', 
+              colors: ['Navy', 'Charcoal', 'Slate'],
+              confidence: 0.88 
+            },
+            { 
+              category: 'Accessories', 
+              description: 'Gold, Copper, Warm Brown', 
+              colors: ['Gold', 'Copper', 'Warm Brown'],
+              confidence: 0.82 
+            },
+            { 
+              category: 'Dresses', 
+              description: 'Warm Earth Tones', 
+              colors: ['Brown', 'Olive', 'Camel'],
+              confidence: 0.80 
+            },
+            { 
+              category: 'Formal Wear', 
+              description: 'Deep, Rich Colors', 
+              colors: ['Navy', 'Charcoal', 'Burgundy'],
+              confidence: 0.85 
+            }
           ]
         }
       };
@@ -520,6 +655,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
    * Try again - clear results and return to webcam view
    */
   tryAgain(): void {
+    // Clear all results and errors
     this.capturedImageUrl.set(null);
     this.apiResponse.set(null);
     this.additionalRecommendations.set(null);
@@ -527,9 +663,101 @@ export class HomePageComponent implements OnInit, OnDestroy {
     this.isAnalyzing.set(false);
     this.isLoadingMoreRecommendations.set(false);
     
-    // Ensure webcam is active
-    if (!this.isWebcamActive()) {
+    // Stop current webcam stream if active
+    this.stopWebcam();
+    
+    // Wait a moment for cleanup, then restart webcam
+    setTimeout(() => {
       this.startWebcam();
+    }, 500);
+  }
+
+  /**
+   * Get haircut image from internet
+   */
+  getHaircutImage(haircutName: string): string {
+    const haircutImages: { [key: string]: string } = {
+      'Classic Short Cut': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop',
+      'Textured Crop': 'https://images.unsplash.com/photo-1562322140-8baeececf3df?w=300&h=300&fit=crop',
+      'Side Part': 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&h=300&fit=crop',
+      'Pompadour': 'https://images.unsplash.com/photo-1492106087820-71f1a00d2b11?w=300&h=300&fit=crop',
+      'Quiff': 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=300&h=300&fit=crop',
+      'Textured Top': 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=300&h=300&fit=crop',
+      'Messy Quiff': 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=300&h=300&fit=crop',
+      'Side Swept': 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&h=300&fit=crop',
+      'Swept Back': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop'
+    };
+    return haircutImages[haircutName] || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop';
+  }
+
+  /**
+   * Get glasses image from internet
+   */
+  getGlassesImage(glassesType: string): string {
+    const glassesImages: { [key: string]: string } = {
+      'round': 'https://images.unsplash.com/photo-1577803645773-f96470509666?w=300&h=300&fit=crop',
+      'rectangular': 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=300&h=300&fit=crop',
+      'cat-eye': 'https://images.unsplash.com/photo-1577803645773-f96470509666?w=300&h=300&fit=crop',
+      'aviator': 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=300&h=300&fit=crop',
+      'wayfarer': 'https://images.unsplash.com/photo-1577803645773-f96470509666?w=300&h=300&fit=crop'
+    };
+    return glassesImages[glassesType] || 'https://images.unsplash.com/photo-1577803645773-f96470509666?w=300&h=300&fit=crop';
+  }
+
+  /**
+   * Get color hex value
+   */
+  getColorHex(colorName: string): string {
+    const colorMap: { [key: string]: string } = {
+      'navy blue': '#000080',
+      'forest green': '#228B22',
+      'burgundy': '#800020',
+      'cream': '#FFFDD0',
+      'charcoal gray': '#36454F',
+      'olive green': '#808000',
+      'dark brown': '#654321',
+      'black': '#000000',
+      'gold': '#FFD700',
+      'copper': '#B87333',
+      'warm brown': '#8B4513',
+      'Cream': '#FFFDD0',
+      'Camel': '#C19A6B',
+      'Warm White': '#F5F5DC',
+      'Khaki': '#C3B091',
+      'Brown': '#8B4513',
+      'Olive': '#808000',
+      'Navy': '#000080',
+      'Charcoal': '#36454F',
+      'Slate': '#708090',
+      'White': '#FFFFFF',
+      'Gray': '#808080',
+      'Cool White': '#F8F8FF',
+      'Burgundy': '#800020'
+    };
+    return colorMap[colorName] || colorName;
+  }
+
+  /**
+   * Handle image error
+   */
+  onImageError(event: Event, fallbackSrc: string): void {
+    const target = event.target as HTMLImageElement;
+    if (target) {
+      target.src = fallbackSrc;
+    }
+  }
+
+  /**
+   * Save results
+   */
+  saveResults(): void {
+    if (this.apiResponse()) {
+      const savedData = {
+        timestamp: new Date().toISOString(),
+        analysis: this.apiResponse()
+      };
+      localStorage.setItem('savedKarrygsResults', JSON.stringify(savedData));
+      alert('Results saved successfully!');
     }
   }
 
