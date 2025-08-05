@@ -1,11 +1,15 @@
 <div class="home-page">
   <div class="container">
-    <header class="header">
-      <h1 class="title">Haircut Recommender</h1>
-      <p class="subtitle">Camera will start automatically - Position yourself and capture your photo</p>
+    <!-- Karrygs.AI Logo -->
+    <header class="header" *ngIf="!capturedImageUrl()">
+      <div class="logo">
+        <h1 class="title">Karrygs.AI</h1>
+        <p class="subtitle">Camera will start automatically - Position yourself and capture your photo</p>
+      </div>
     </header>
 
-    <div class="webcam-section">
+    <!-- Camera Section - Centered -->
+    <div class="webcam-section" *ngIf="!capturedImageUrl()">
       <div class="webcam-container">
         <video 
           #videoElement 
@@ -30,72 +34,147 @@
         <!-- Error message -->
         <div class="error-message" *ngIf="webcamError() || analysisError()">
           <p>{{ webcamError() || analysisError() }}</p>
+          <button 
+            class="btn btn-primary" 
+            (click)="startWebcam()" 
+            *ngIf="webcamError()">
+            Try Again
+          </button>
+        </div>
+
+        <!-- Manual start button if webcam not active -->
+        <div class="manual-start" *ngIf="!isWebcamActive() && !webcamError()">
+          <button 
+            class="btn btn-primary" 
+            (click)="startWebcam()">
+            Start Camera
+          </button>
         </div>
       </div>
 
-      <!-- Single Capture Button -->
+      <!-- Capture Button - Centered -->
       <div class="capture-controls">
         <button 
           class="btn btn-capture" 
           (click)="captureAndAnalyze()"
           [disabled]="!isWebcamActive() || isAnalyzing()">
           <i class="icon">📸</i>
-          Capture & Analyze
+          Capture Photo
         </button>
       </div>
     </div>
 
-    <!-- Captured Image Display -->
-    <div class="captured-image-section" *ngIf="capturedImageUrl()">
-      <h3>Captured Photo</h3>
-      <div class="captured-image-container">
-        <img 
-          [src]="capturedImageUrl()" 
-          alt="Captured photo" 
-          class="captured-image">
+    <!-- Results Section -->
+    <div class="results-section" *ngIf="capturedImageUrl()">
+      <!-- Karrygs.AI Logo in top left -->
+      <div class="results-header">
+        <div class="logo-small">
+          <h2>Karrygs.AI</h2>
+        </div>
       </div>
-    </div>
 
-    <!-- API Results Display -->
-    <div class="api-results-section" *ngIf="apiResponse()">
-      <h3>Analysis Results</h3>
-      <div class="results-container">
-        <div class="result-item" *ngIf="apiResponse()?.faceShape">
-          <strong>Face Shape:</strong> 
-          <span class="result-value">{{ apiResponse()?.faceShape }}</span>
+      <!-- Captured Image - Centered -->
+      <div class="captured-image-section">
+        <div class="captured-image-container">
+          <img 
+            [src]="capturedImageUrl()" 
+            alt="Captured photo" 
+            class="captured-image">
         </div>
+      </div>
+
+      <!-- Analysis Results Table -->
+      <div class="analysis-results" *ngIf="apiResponse()">
+        <h3>Your Style Analysis</h3>
         
-        <div class="result-item" *ngIf="apiResponse()?.skinTone">
-          <strong>Skin Tone:</strong> 
-          <span class="result-value">{{ apiResponse()?.skinTone }}</span>
-        </div>
-        
-        <div class="result-item" *ngIf="apiResponse()?.recommendations?.haircuts">
-          <strong>Recommended Haircuts:</strong>
-          <div class="recommendations-list">
-            <div class="recommendation" *ngFor="let haircut of apiResponse()?.recommendations?.haircuts">
-              <span class="haircut-name">{{ haircut.name }}</span>
-              <span class="haircut-description">{{ haircut.description }}</span>
+        <!-- Face Analysis Table -->
+        <div class="results-table">
+          <div class="table-header">
+            <h4>Face Analysis</h4>
+          </div>
+          <div class="table-row">
+            <div class="table-cell">
+              <strong>Face Shape:</strong>
+            </div>
+            <div class="table-cell">
+              {{ apiResponse()?.faceShape }}
+            </div>
+          </div>
+          <div class="table-row">
+            <div class="table-cell">
+              <strong>Skin Tone:</strong>
+            </div>
+            <div class="table-cell">
+              {{ apiResponse()?.skinTone }}
             </div>
           </div>
         </div>
-        
-        <div class="result-item" *ngIf="apiResponse()?.recommendations?.glasses">
-          <strong>Recommended Glasses:</strong>
-          <div class="recommendations-list">
-            <div class="recommendation" *ngFor="let glasses of apiResponse()?.recommendations?.glasses">
-              <span class="glasses-name">{{ glasses.name }}</span>
-              <span class="glasses-description">{{ glasses.description }}</span>
+
+        <!-- Haircut Recommendations -->
+        <div class="results-table" *ngIf="apiResponse()?.recommendations?.haircuts">
+          <div class="table-header">
+            <h4>Recommended Haircuts</h4>
+          </div>
+          <div class="recommendations-grid">
+            <div class="recommendation-card" *ngFor="let haircut of apiResponse()?.recommendations?.haircuts">
+              <div class="recommendation-image">
+                <img [src]="getHaircutImage(haircut.name)" [alt]="haircut.name" 
+                     (error)="onImageError($event, 'assets/placeholder-haircut.jpg')">
+              </div>
+              <div class="recommendation-content">
+                <h5>{{ haircut.name }}</h5>
+                <p>{{ haircut.description }}</p>
+                <div class="confidence-badge">
+                  {{ (haircut.confidence * 100).toFixed(0) }}% Match
+                </div>
+              </div>
             </div>
           </div>
         </div>
-        
-        <div class="result-item" *ngIf="apiResponse()?.recommendations?.clothingColors">
-          <strong>Recommended Clothing Colors:</strong>
-          <div class="recommendations-list">
-            <div class="recommendation" *ngFor="let color of apiResponse()?.recommendations?.clothingColors">
-              <span class="color-name">{{ color.category }}</span>
-              <span class="color-description">{{ color.description }}</span>
+
+        <!-- Glasses Recommendations -->
+        <div class="results-table" *ngIf="apiResponse()?.recommendations?.glasses">
+          <div class="table-header">
+            <h4>Recommended Glasses</h4>
+          </div>
+          <div class="recommendations-grid">
+            <div class="recommendation-card" *ngFor="let glasses of apiResponse()?.recommendations?.glasses">
+              <div class="recommendation-image">
+                <img [src]="getGlassesImage(glasses.type)" [alt]="glasses.name" 
+                     (error)="onImageError($event, 'assets/placeholder-glasses.jpg')">
+              </div>
+              <div class="recommendation-content">
+                <h5>{{ glasses.name }}</h5>
+                <p>{{ glasses.description }}</p>
+                <div class="confidence-badge">
+                  {{ (glasses.confidence * 100).toFixed(0) }}% Match
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clothing Color Recommendations -->
+        <div class="results-table" *ngIf="apiResponse()?.recommendations?.clothingColors">
+          <div class="table-header">
+            <h4>Recommended Clothing Colors</h4>
+          </div>
+          <div class="recommendations-grid">
+            <div class="recommendation-card" *ngFor="let color of apiResponse()?.recommendations?.clothingColors">
+              <div class="recommendation-image">
+                <div class="color-swatches">
+                  <div class="color-swatch" *ngFor="let colorName of color.colors" 
+                       [style.background-color]="getColorHex(colorName)">
+                  </div>
+                </div>
+              </div>
+              <div class="recommendation-content">
+                <h5>{{ color.category | titlecase }}</h5>
+                <p>{{ color.description }}</p>
+                <div class="confidence-badge">
+                  {{ (color.confidence * 100).toFixed(0) }}% Match
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -112,58 +191,22 @@
         </button>
         
         <button 
-          class="btn btn-more-recommendations" 
-          (click)="getMoreRecommendations()"
-          [disabled]="isAnalyzing() || isLoadingMoreRecommendations()">
-          <i class="icon">🎨</i>
-          Get More Recommendations
+          class="btn btn-save-results" 
+          (click)="saveResults()"
+          [disabled]="isAnalyzing()">
+          <i class="icon">💾</i>
+          Save Results
         </button>
       </div>
     </div>
 
-    <!-- Additional Recommendations Display -->
-    <div class="additional-recommendations-section" *ngIf="additionalRecommendations()">
-      <h3>Additional Recommendations</h3>
-      <div class="results-container">
-        <div class="result-item" *ngIf="additionalRecommendations()?.clothing">
-          <strong>Additional Clothing Styles:</strong>
-          <div class="recommendations-list">
-            <div class="recommendation" *ngFor="let item of additionalRecommendations()?.clothing">
-              <span class="item-name">{{ item.name }}</span>
-              <span class="item-description">{{ item.description }}</span>
-            </div>
-          </div>
-        </div>
-        
-        <div class="result-item" *ngIf="additionalRecommendations()?.colors">
-          <strong>Additional Color Palettes:</strong>
-          <div class="recommendations-list">
-            <div class="recommendation" *ngFor="let palette of additionalRecommendations()?.colors">
-              <span class="palette-name">{{ palette.name }}</span>
-              <span class="palette-description">{{ palette.description }}</span>
-            </div>
-          </div>
-        </div>
-        
-        <div class="result-item" *ngIf="additionalRecommendations()?.accessories">
-          <strong>Accessory Recommendations:</strong>
-          <div class="recommendations-list">
-            <div class="recommendation" *ngFor="let accessory of additionalRecommendations()?.accessories">
-              <span class="accessory-name">{{ accessory.name }}</span>
-              <span class="accessory-description">{{ accessory.description }}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- Instructions -->
-    <div class="instructions">
+    <div class="instructions" *ngIf="!capturedImageUrl()">
       <h3>How to use:</h3>
       <ol>
         <li>Camera starts automatically when you grant permission</li>
         <li>Position yourself in front of the camera</li>
-        <li>Click "Capture & Analyze" to take a photo and get recommendations</li>
+        <li>Click "Capture Photo" to take a photo and get recommendations</li>
         <li>View your personalized style recommendations below</li>
       </ol>
     </div>
