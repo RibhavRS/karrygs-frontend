@@ -31,6 +31,7 @@
     "@types/three": "^0.178.1",
     "@types/webcamjs": "^1.0.0",
     "bootstrap": "^5.3.7",
+    "gsap": "^3.13.0",
     "rxjs": "~7.8.0",
     "three": "^0.179.1",
     "tslib": "^2.3.0",

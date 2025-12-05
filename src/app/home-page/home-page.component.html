@@ -1,214 +1,409 @@
 <div class="home-page">
-  <div class="container">
-    <!-- Karrygs.AI Logo -->
-    <header class="header" *ngIf="!capturedImageUrl()">
-      <div class="logo">
-        <h1 class="title">Karrygs.AI</h1>
-        <p class="subtitle">Camera will start automatically - Position yourself and capture your photo</p>
+  <!-- Top Navigation Bar -->
+  <nav class="top-navbar">
+    <div class="navbar-container">
+      <div class="navbar-brand">
+        <h1 class="brand-title">StargazeAI</h1>
       </div>
-    </header>
-
-    <!-- Camera Section - Centered -->
-    <div class="webcam-section" *ngIf="!capturedImageUrl()">
-      <div class="webcam-container">
-        <video 
-          #videoElement 
-          class="webcam-video" 
-          autoplay 
-          playsinline
-          muted>
-        </video>
-        
-        <canvas 
-          #canvasElement 
-          class="webcam-canvas" 
-          style="display: none;">
-        </canvas>
-
-        <!-- Analysis indicator -->
-        <div class="analysis-indicator" *ngIf="isAnalyzing()">
-          <div class="analysis-spinner"></div>
-          <span>Analyzing your photo...</span>
-        </div>
-
-        <!-- Error message -->
-        <div class="error-message" *ngIf="webcamError() || analysisError()">
-          <p>{{ webcamError() || analysisError() }}</p>
-          <button 
-            class="btn btn-primary" 
-            (click)="startWebcam()" 
-            *ngIf="webcamError()">
-            Try Again
-          </button>
-        </div>
-
-        <!-- Manual start button if webcam not active -->
-        <div class="manual-start" *ngIf="!isWebcamActive() && !webcamError()">
-          <button 
-            class="btn btn-primary" 
-            (click)="startWebcam()">
-            Start Camera
-          </button>
-        </div>
+      
+      <div class="navbar-menu">
+        <a href="#how-it-works" class="nav-link" (click)="scrollToSection('how-it-works')">How it Works</a>
+        <a href="#features" class="nav-link" (click)="scrollToSection('features')">Features</a>
+        <a href="#pricing" class="nav-link" (click)="scrollToSection('pricing')">Pricing</a>
       </div>
-
-      <!-- Capture Button - Centered -->
-      <div class="capture-controls">
-        <button 
-          class="btn btn-capture" 
-          (click)="captureAndAnalyze()"
-          [disabled]="!isWebcamActive() || isAnalyzing()">
-          <i class="icon">📸</i>
-          Capture Photo
-        </button>
+      
+      <div class="navbar-actions">
+        <button class="nav-login-button" (click)="openLoginOverlay()">Login</button>
+        <button class="nav-signup-button" (click)="openLoginOverlay()">Sign Up</button>
       </div>
     </div>
+  </nav>
 
-    <!-- Results Section -->
-    <div class="results-section" *ngIf="capturedImageUrl()">
-      <!-- Karrygs.AI Logo in top left -->
-      <div class="results-header">
-        <div class="logo-small">
-          <h2>Karrygs.AI</h2>
+  <!-- Hero Section -->
+  <section class="hero-section" id="hero">
+    <div class="hero-content">
+      <h1 class="hero-title">Style Yourself with AI & Astrology</h1>
+      <p class="hero-subtitle">Upload your photo, enter your birth details, and discover your unique style, personalized just for you.</p>
+      
+      <div class="hero-cards">
+        <!-- Upload Section -->
+        <div class="upload-card">
+          <div class="card-icon">
+            <svg viewBox="0 0 100 100" class="icon-svg">
+              <circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="3"/>
+              <circle cx="50" cy="35" r="8" fill="currentColor"/>
+              <path d="M30 70 Q50 50 70 70" stroke="currentColor" stroke-width="3" fill="none"/>
+              <circle cx="50" cy="50" r="15" fill="currentColor" opacity="0.3"/>
+            </svg>
+          </div>
+          <h3 class="card-title">Upload Your Photo</h3>
+          <p class="card-description">Upload a clear photo of yourself.</p>
+          <button class="upload-button" (click)="openCameraOverlay()">Upload Photo</button>
         </div>
-      </div>
-
-      <!-- Captured Image - Centered -->
-      <div class="captured-image-section">
-        <div class="captured-image-container">
-          <img 
-            [src]="capturedImageUrl()" 
-            alt="Captured photo" 
-            class="captured-image">
-        </div>
-      </div>
-
-      <!-- Analysis Results Table -->
-      <div class="analysis-results" *ngIf="apiResponse()">
-        <h3>Your Style Analysis</h3>
         
-        <!-- Face Analysis Table -->
-        <div class="results-table">
-          <div class="table-header">
-            <h4>Face Analysis</h4>
-          </div>
-          <div class="table-row">
-            <div class="table-cell">
-              <strong>Face Shape:</strong>
-            </div>
-            <div class="table-cell">
-              {{ apiResponse()?.faceShape }}
-            </div>
-          </div>
-          <div class="table-row">
-            <div class="table-cell">
-              <strong>Skin Tone:</strong>
-            </div>
-            <div class="table-cell">
-              {{ apiResponse()?.skinTone }}
-            </div>
-          </div>
+        <!-- What You'll Get Section -->
+        <div class="benefits-card">
+          <h3 class="card-title">What You'll Receive?</h3>
+          <ul class="benefits-list">
+            <li class="benefit-item">
+              <span class="checkmark">✓</span>
+              <span>Personalized Style Report</span>
+            </li>
+            <li class="benefit-item">
+              <span class="checkmark">✓</span>
+              <span>Astrology-Based Recommendations</span>
+            </li>
+            <li class="benefit-item">
+              <span class="checkmark">✓</span>
+              <span>AI-Powered Outfit Suggestions</span>
+            </li>
+            <li class="benefit-item">
+              <span class="checkmark">✓</span>
+              <span>Color Palette Analysis</span>
+            </li>
+            <li class="benefit-item">
+              <span class="checkmark">✓</span>
+              <span>Body Shape Analysis</span>
+            </li>
+          </ul>
+          <button class="cta-button primary" (click)="openCameraOverlay()">Get My Style Report</button>
         </div>
-
-        <!-- Haircut Recommendations -->
-        <div class="results-table" *ngIf="apiResponse()?.recommendations?.haircuts">
-          <div class="table-header">
-            <h4>Recommended Haircuts</h4>
-          </div>
-          <div class="recommendations-grid">
-            <div class="recommendation-card" *ngFor="let haircut of apiResponse()?.recommendations?.haircuts">
-              <div class="recommendation-image">
-                <img [src]="getHaircutImage(haircut.name)" [alt]="haircut.name" 
-                     (error)="onImageError($event, 'assets/placeholder-haircut.jpg')">
-              </div>
-              <div class="recommendation-content">
-                <h5>{{ haircut.name }}</h5>
-                <p>{{ haircut.description }}</p>
-                <div class="confidence-badge">
-                  {{ (haircut.confidence * 100).toFixed(0) }}% Match
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Glasses Recommendations -->
-        <div class="results-table" *ngIf="apiResponse()?.recommendations?.glasses">
-          <div class="table-header">
-            <h4>Recommended Glasses</h4>
-          </div>
-          <div class="recommendations-grid">
-            <div class="recommendation-card" *ngFor="let glasses of apiResponse()?.recommendations?.glasses">
-              <div class="recommendation-image">
-                <img [src]="getGlassesImage(glasses.type)" [alt]="glasses.name" 
-                     (error)="onImageError($event, 'assets/placeholder-glasses.jpg')">
-              </div>
-              <div class="recommendation-content">
-                <h5>{{ glasses.name }}</h5>
-                <p>{{ glasses.description }}</p>
-                <div class="confidence-badge">
-                  {{ (glasses.confidence * 100).toFixed(0) }}% Match
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Clothing Color Recommendations -->
-        <div class="results-table" *ngIf="apiResponse()?.recommendations?.clothingColors">
-          <div class="table-header">
-            <h4>Recommended Clothing Colors</h4>
-          </div>
-          <div class="recommendations-grid">
-            <div class="recommendation-card" *ngFor="let color of apiResponse()?.recommendations?.clothingColors">
-              <div class="recommendation-image">
-                <div class="color-swatches">
-                  <div class="color-swatch" *ngFor="let colorName of color.colors" 
-                       [style.background-color]="getColorHex(colorName)">
-                  </div>
-                </div>
-              </div>
-              <div class="recommendation-content">
-                <h5>{{ color.category | titlecase }}</h5>
-                <p>{{ color.description }}</p>
-                <div class="confidence-badge">
-                  {{ (color.confidence * 100).toFixed(0) }}% Match
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Action Buttons -->
-      <div class="action-buttons">
-        <button 
-          class="btn btn-try-again" 
-          (click)="tryAgain()"
-          [disabled]="isAnalyzing()">
-          <i class="icon">🔄</i>
-          Try Again
-        </button>
-        
-        <button 
-          class="btn btn-save-results" 
-          (click)="saveResults()"
-          [disabled]="isAnalyzing()">
-          <i class="icon">💾</i>
-          Save Results
-        </button>
       </div>
     </div>
+  </section>
 
-    <!-- Instructions -->
-    <div class="instructions" *ngIf="!capturedImageUrl()">
-      <h3>How to use:</h3>
-      <ol>
-        <li>Camera starts automatically when you grant permission</li>
-        <li>Position yourself in front of the camera</li>
-        <li>Click "Capture Photo" to take a photo and get recommendations</li>
-        <li>View your personalized style recommendations below</li>
-      </ol>
+  <!-- Process Section -->
+  <section class="process-section" id="how-it-works">
+    <div class="section-content">
+      <h2 class="section-title">A Simple Process Is A Unique You</h2>
+      
+      <div class="process-cards">
+        <div class="process-card">
+          <div class="process-icon">
+            <svg viewBox="0 0 100 100" class="icon-svg">
+              <circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="3"/>
+              <circle cx="50" cy="35" r="8" fill="currentColor"/>
+              <path d="M30 70 Q50 50 70 70" stroke="currentColor" stroke-width="3" fill="none"/>
+            </svg>
+          </div>
+          <div class="process-number">1</div>
+          <h3 class="process-title">Upload Your Photo</h3>
+          <p class="process-description">Upload a clear photo of yourself for AI analysis.</p>
+        </div>
+        
+        <div class="process-card">
+          <div class="process-icon">
+            <svg viewBox="0 0 100 100" class="icon-svg">
+              <circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="3"/>
+              <path d="M25 50 Q50 25 75 50 Q50 75 25 50" fill="currentColor" opacity="0.3"/>
+              <circle cx="50" cy="50" r="12" fill="currentColor"/>
+            </svg>
+          </div>
+          <div class="process-number">2</div>
+          <h3 class="process-title">AI & Astrological Analysis</h3>
+          <p class="process-description">Our AI and astrologers analyze your unique style.</p>
+        </div>
+        
+        <div class="process-card">
+          <div class="process-icon">
+            <svg viewBox="0 0 100 100" class="icon-svg">
+              <rect x="20" y="20" width="60" height="60" rx="5" fill="none" stroke="currentColor" stroke-width="3"/>
+              <path d="M30 40 L45 55 L70 30" stroke="currentColor" stroke-width="3" fill="none"/>
+            </svg>
+          </div>
+          <div class="process-number">3</div>
+          <h3 class="process-title">Your Personalized Report</h3>
+          <p class="process-description">Receive a detailed report with style recommendations.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Style Report Preview Section -->
+  <section class="style-report-section" id="features">
+    <div class="section-content">
+      <h2 class="section-title">Your Personalized Style Report</h2>
+      
+      <div class="report-preview">
+        <!-- Left Panel - User Profile -->
+        <div class="profile-panel">
+          <div class="profile-header">
+            <div class="profile-avatar">
+              <div class="avatar-placeholder">👤</div>
+            </div>
+            <h3 class="profile-name">Hi, Sarah Jane!</h3>
+            <p class="profile-zodiac">Scorpio</p>
+          </div>
+          
+          <div class="astrological-insights">
+            <h4 class="insights-title">Astrological Insights</h4>
+            <div class="insights-grid">
+              <div class="insight-card">
+                <div class="insight-icon">☉</div>
+                <span>Sun Sign: Scorpio</span>
+              </div>
+              <div class="insight-card">
+                <div class="insight-icon">↑</div>
+                <span>Rising Sign: Leo</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="style-preferences">
+            <h4 class="preferences-title">Style Preferences</h4>
+            <div class="preference-buttons">
+              <button class="preference-button">Casual</button>
+              <button class="preference-button">Elegant</button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Right Panel - Style Recommendations -->
+        <div class="recommendations-panel">
+          <div class="recommendations-header">
+            <h3 class="recommendations-title">Today's AI Style</h3>
+            <div class="style-buttons">
+              <button class="style-button active">Regal Elegance</button>
+              <button class="style-button">Bohemian Chic</button>
+            </div>
+          </div>
+          
+          <div class="outfit-recommendations">
+            <h4 class="outfit-title">Outfit Recommendations</h4>
+            <div class="outfit-grid">
+              <div class="outfit-card">
+                <div class="outfit-image placeholder-1"></div>
+              </div>
+              <div class="outfit-card">
+                <div class="outfit-image placeholder-2"></div>
+              </div>
+              <div class="outfit-card">
+                <div class="outfit-image placeholder-3"></div>
+              </div>
+            </div>
+          </div>
+          
+          <button class="view-more-button" (click)="openCameraOverlay()">View More Outfits</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Section -->
+  <section class="cta-section" id="pricing">
+    <div class="section-content">
+      <h2 class="cta-title">Ready to find Your Cosmic Style?</h2>
+      <p class="cta-description">Unlock your unique fashion journey with StargazeAI.</p>
+      
+      <div class="cta-buttons">
+        <button class="cta-button secondary" (click)="scrollToSection('how-it-works')">Learn More</button>
+        <button class="cta-button primary" (click)="openCameraOverlay()">Get Started</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-content">
+      <div class="footer-brand">
+        <h3 class="footer-logo">StargazeAI</h3>
+      </div>
+      
+      <div class="footer-links">
+        <a href="#" class="footer-link">About Us</a>
+        <a href="#" class="footer-link">Contact</a>
+        <a href="#" class="footer-link">Privacy Policy</a>
+        <a href="#" class="footer-link">Terms of Service</a>
+      </div>
+      
+      <div class="footer-social">
+        <a href="#" class="social-icon">📘</a>
+        <a href="#" class="social-icon">📷</a>
+        <a href="#" class="social-icon">🐦</a>
+        <a href="#" class="social-icon">💼</a>
+      </div>
+    </div>
+    
+    <div class="footer-copyright">
+      <p>© 2023 StargazeAI. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- Login/Signup Overlay -->
+  <div class="login-overlay" [class.active]="isLoginOverlayOpen()" (click)="closeLoginOverlay($event)">
+    <div class="login-card" (click)="$event.stopPropagation()">
+      <div class="login-header">
+        <h2 class="login-title">Welcome to StargazeAI</h2>
+        <p class="login-subtitle">{{ isLoginMode() ? 'Sign in to unlock your cosmic style journey' : 'Create your account to start your cosmic style journey' }}</p>
+        
+        <div class="auth-toggle">
+          <button 
+            class="toggle-button" 
+            [class.active]="isLoginMode()" 
+            (click)="setAuthMode('login')"
+          >
+            Login
+          </button>
+          <button 
+            class="toggle-button" 
+            [class.active]="!isLoginMode()" 
+            (click)="setAuthMode('signup')"
+          >
+            Sign Up
+          </button>
+        </div>
+        
+        <button class="close-button" (click)="closeLoginOverlay()">
+          <svg viewBox="0 0 24 24" class="close-icon">
+            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+      
+      <form class="login-form" (ngSubmit)="onAuthSubmit()" #authForm="ngForm">
+        <div class="form-group" *ngIf="!isLoginMode()">
+          <label for="name" class="form-label">Full Name</label>
+          <input 
+            type="text" 
+            id="name" 
+            name="name" 
+            [ngModel]="loginFormData().name" 
+            (ngModelChange)="updateLoginFormData('name', $event)"
+            class="form-input" 
+            placeholder="Enter your full name"
+            [required]="!isLoginMode()"
+          >
+        </div>
+        
+        <div class="form-group">
+          <label for="email" class="form-label">Email ID</label>
+          <input 
+            type="email" 
+            id="email" 
+            name="email" 
+            [ngModel]="loginFormData().email" 
+            (ngModelChange)="updateLoginFormData('email', $event)"
+            class="form-input" 
+            placeholder="Enter your email address"
+            required
+          >
+        </div>
+        
+        <div class="form-group">
+          <label for="password" class="form-label">Password</label>
+          <input 
+            type="password" 
+            id="password" 
+            name="password" 
+            [ngModel]="loginFormData().password" 
+            (ngModelChange)="updateLoginFormData('password', $event)"
+            class="form-input" 
+            placeholder="Enter your password"
+            required
+          >
+        </div>
+        
+        <div class="form-group" *ngIf="!isLoginMode()">
+          <label for="dob" class="form-label">Date of Birth</label>
+          <input 
+            type="date" 
+            id="dob" 
+            name="dob" 
+            [ngModel]="loginFormData().dob" 
+            (ngModelChange)="updateLoginFormData('dob', $event)"
+            class="form-input" 
+            [required]="!isLoginMode()"
+          >
+        </div>
+        
+        <button type="submit" class="signin-button" [disabled]="!authForm.valid">
+          <span class="button-text">{{ isLoginMode() ? 'Sign In' : 'Sign Up' }}</span>
+          <div class="button-glow"></div>
+        </button>
+      </form>
     </div>
   </div>
-</div> 
+
+  <!-- Camera Overlay -->
+  <div class="camera-overlay" [class.active]="isCameraOverlayOpen()" (click)="closeCameraOverlay($event)">
+    <div class="camera-overlay-card" (click)="$event.stopPropagation()">
+      <div class="camera-overlay-header">
+        <h2 class="camera-overlay-title">Camera Analysis</h2>
+        <button class="camera-close-button" (click)="closeCameraOverlay()">
+          <svg viewBox="0 0 24 24" class="close-icon">
+            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+      
+      <div class="camera-overlay-content">
+        <div class="camera-feed-container">
+          <video #videoElement class="webcam-video" autoplay playsinline muted [style.display]="isWebcamActive() && !isPhotoCaptured() ? 'block' : 'none'"></video>
+          <canvas #canvasElement class="webcam-canvas" style="display: none;"></canvas>
+          
+          <div class="camera-placeholder" *ngIf="!isWebcamActive()">
+            <div class="placeholder-icon">
+              <svg viewBox="0 0 100 100" class="camera-svg">
+                <rect x="20" y="30" width="60" height="40" rx="5" fill="none" stroke="currentColor" stroke-width="3"/>
+                <circle cx="50" cy="50" r="15" fill="none" stroke="currentColor" stroke-width="3"/>
+                <circle cx="50" cy="50" r="8" fill="currentColor"/>
+                <rect x="65" y="25" width="8" height="8" rx="2" fill="currentColor"/>
+              </svg>
+            </div>
+            <p class="camera-placeholder-text">Click Start Camera to begin</p>
+          </div>
+          
+          <div class="captured-photo-display" *ngIf="isPhotoCaptured() && !isAnalyzing()">
+            <img [src]="capturedImageUrl()" alt="Captured Photo" class="captured-photo">
+            <div class="photo-overlay">
+              <h3>Photo Captured!</h3>
+              <p>Review your photo and submit for analysis</p>
+            </div>
+          </div>
+          
+          <div class="analysis-indicator" *ngIf="isAnalyzing()">
+            <div class="analysis-spinner"></div>
+            <span>Analyzing your cosmic energy...</span>
+          </div>
+          
+          <div class="error-message" *ngIf="webcamError()">
+            <p>{{ webcamError() }}</p>
+            <button class="retry-button" (click)="startWebcam()">Try Again</button>
+          </div>
+        </div>
+        
+        <div class="camera-overlay-controls">
+          <button class="camera-start-button" 
+                  (click)="startWebcam()" 
+                  *ngIf="!isWebcamActive() && !isPhotoCaptured()">
+            <span class="button-icon">📷</span>
+            Start Camera
+          </button>
+          
+          <button class="camera-capture-button" 
+                  (click)="capturePhoto()"
+                  [disabled]="!isWebcamActive() || isAnalyzing()"
+                  *ngIf="isWebcamActive() && !isPhotoCaptured()">
+            <span class="button-icon">📸</span>
+            Analyze My Photo
+          </button>
+          
+          <div class="photo-action-buttons" *ngIf="isPhotoCaptured() && !isAnalyzing()">
+            <button class="camera-submit-button" 
+                    (click)="submitPhotoForAnalysis()"
+                    [disabled]="isAnalyzing()">
+              <span class="button-icon">✅</span>
+              Submit for Analysis
+            </button>
+            
+            <button class="camera-retake-button" 
+                    (click)="retakePhoto()">
+              <span class="button-icon">🔄</span>
+              Retake Photo
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

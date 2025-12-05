@@ -109,8 +109,13 @@ export interface ClothingColorRecommendation {
 
 export interface ImageUploadResponse {
   success: boolean;
-  imageId: string;
-  imageUrl: string;
+  filename: string;
+  content_type: string;
+  size_bytes: number;
+  width: number;
+  height: number;
+  mode: string;
+  format: string;
   message?: string;
 }
 
@@ -159,8 +164,8 @@ export interface FaceAnalysisResponse {
   providedIn: 'root'
 })
 export class RecommendationService {
-  private readonly baseUrl = 'http://localhost:8000/api'; // Adjust based on your backend
-  private readonly apiUrl = `${this.baseUrl}/recommendations`;
+  private readonly baseUrl = 'https://karrygs-backend.onrender.com'; // Updated to your backend
+  private readonly apiUrl = `${this.baseUrl}/api/recommendations`;
   
   // Behavior subjects for reactive state management
   private loadingSubject = new BehaviorSubject<boolean>(false);
@@ -326,10 +331,9 @@ export class RecommendationService {
     this.clearError();
 
     const formData = new FormData();
-    formData.append('image', imageFile);
-    formData.append('timestamp', new Date().toISOString());
+    formData.append('file', imageFile); // Changed from 'image' to 'file' to match your API
 
-    return this.http.post<ImageUploadResponse>(`${this.baseUrl}/upload-image`, formData)
+    return this.http.post<ImageUploadResponse>(`${this.baseUrl}/upload-image/`, formData)
       .pipe(
         retry(1),
         tap(response => {
@@ -612,7 +616,7 @@ export class RecommendationService {
    * Check if service is ready (backend connectivity)
    */
   checkConnectivity(): Observable<boolean> {
-    return this.http.get(`${this.baseUrl}/health`, { responseType: 'text' })
+    return this.http.get(`${this.baseUrl}/api/status`, { responseType: 'text' })
       .pipe(
         map(() => true),
         catchError(() => {

@@ -51,6 +51,13 @@ export class RecommendationResultComponent implements OnInit {
   @Input() loading = false;
   @Input() error: string | null = null;
 
+  // User data
+  userPhotoUrl = '';
+  userName = '';
+  userAge = 0;
+  hairLength = '';
+  wearsGlasses = false;
+
   // Active tab management
   activeTab = signal<'haircuts' | 'glasses' | 'clothing'>('haircuts');
 
@@ -169,9 +176,50 @@ export class RecommendationResultComponent implements OnInit {
   };
 
   ngOnInit(): void {
+    // Load user data from localStorage
+    this.loadUserData();
+    
     // Use mock data if no analysis provided
     if (!this.analysis) {
       this.analysis = this.mockAnalysis;
+    }
+  }
+
+  /**
+   * Load user data from localStorage
+   */
+  private loadUserData(): void {
+    // Load captured image
+    const imageUrl = localStorage.getItem('capturedImageUrl');
+    if (imageUrl) {
+      this.userPhotoUrl = imageUrl;
+    }
+
+    // Load analysis data
+    const analysisData = localStorage.getItem('analysisData');
+    if (analysisData) {
+      try {
+        const data = JSON.parse(analysisData);
+        
+        // Set user details
+        this.userName = 'User'; // Default name, could be from login form
+        this.userAge = data.age || 25;
+        this.hairLength = data.hairLength || 'Short';
+        this.wearsGlasses = data.wearsGlasses || false;
+        
+        // Create StyleAnalysis object
+        this.analysis = {
+          faceShape: data.faceShape,
+          skinTone: data.skinTone,
+          hairType: data.hairType,
+          eyeColor: data.eyeColor,
+          confidence: 0.85,
+          recommendations: data.recommendations
+        };
+      } catch (error) {
+        console.error('Error parsing analysis data:', error);
+        this.analysis = this.mockAnalysis;
+      }
     }
   }
 

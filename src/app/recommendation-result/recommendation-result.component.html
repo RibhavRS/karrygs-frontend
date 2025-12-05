@@ -15,6 +15,42 @@
 
   <!-- Results Content -->
   <div class="results-content" *ngIf="analysis && !loading && !error">
+    <!-- User Photo and Details Section -->
+    <div class="user-details-section">
+      <div class="user-photo-container">
+        <img [src]="userPhotoUrl" alt="Your Photo" class="user-photo">
+      </div>
+      
+      <div class="user-info-card">
+        <h2 class="user-name">{{ userName }}</h2>
+        <div class="user-details-grid">
+          <div class="detail-item">
+            <span class="detail-label">Age:</span>
+            <span class="detail-value">{{ userAge }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Face Shape:</span>
+            <span class="detail-value">{{ analysis.faceShape | titlecase }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Skin Tone:</span>
+            <span class="detail-value">{{ analysis.skinTone | titlecase }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Hair Color:</span>
+            <span class="detail-value">{{ analysis.hairType | titlecase }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Hair Length:</span>
+            <span class="detail-value">{{ hairLength | titlecase }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Wears Glasses:</span>
+            <span class="detail-value">{{ wearsGlasses ? 'Yes' : 'No' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
     <!-- Analysis Summary -->
     <div class="analysis-summary">
       <h2>Your Style Analysis</h2>
