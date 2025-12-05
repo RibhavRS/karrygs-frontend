@@ -265,13 +265,26 @@ export class RecommendationResultComponent implements OnInit {
   }
 
   /**
-   * Handle image error event
+   * Handle image error event - prevents infinite loop
    */
   onImageError(event: Event, fallbackSrc: string): void {
     const target = event.target as HTMLImageElement;
-    if (target) {
-      target.src = fallbackSrc;
+    if (!target) return;
+    
+    // Prevent infinite loop: if already trying to load fallback, stop trying
+    const currentSrc = target.src || '';
+    if (currentSrc.includes('placeholder-haircut.jpg') || 
+        currentSrc.includes('placeholder-glasses.jpg') ||
+        currentSrc === fallbackSrc) {
+      // Use a data URI as final fallback to prevent infinite loop
+      target.src = 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'300\' height=\'300\'%3E%3Crect width=\'300\' height=\'300\' fill=\'%23f0f0f0\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\' fill=\'%23999\' font-family=\'Arial\' font-size=\'14\'%3ENo Image%3C/text%3E%3C/svg%3E';
+      // Remove error handler to prevent further attempts
+      target.onerror = null;
+      return;
     }
+    
+    // First attempt: try the fallback
+    target.src = fallbackSrc;
   }
 
   /**
